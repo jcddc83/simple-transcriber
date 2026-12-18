@@ -1,6 +1,6 @@
 [Setup]
 AppName=Simple Transcriber
-AppVersion=1.2.1
+AppVersion=1.2.2
 AppPublisher=James daSilva
 DefaultDirName={localappdata}\SimpleTranscriber
 DefaultGroupName=Simple Transcriber
