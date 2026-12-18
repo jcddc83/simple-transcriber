@@ -112,7 +112,9 @@ Playback shortcuts are disabled while editing text so they don't interfere with 
 - **Library index**: `Desktop\Transcripts\index.html` — regenerated after
   every run
 - **Config**: `config.json` next to the installed `.exe` — your API keys and
-  window geometry
+  window geometry. Audio is transcribed as English by default; for another
+  language add `"language": "es"` (any ISO-639-1 code), or `"language": ""`
+  to have Whisper auto-detect it.
 
 You can move the `Transcripts` folder if you want — the app reads/writes to
 `%USERPROFILE%\Desktop\Transcripts`.
