@@ -51,6 +51,12 @@ import yt_dlp  # noqa: E402  -- must follow activate_overlay()
 
 
 GROQ_MODEL = "whisper-large-v3"
+# Whisper guesses the language from the opening seconds of each chunk when
+# it isn't told, and a wrong guess (Welsh is a common one for English with
+# an intro jingle or an accent) comes back as a *translation* into that
+# language. Default to English; set "language" in config.json to another
+# ISO-639-1 code, or to "" to let Whisper auto-detect.
+DEFAULT_LANGUAGE = "en"
 GROQ_MAX_BYTES = 25 * 1024 * 1024  # 25MB free-tier limit
 AUDIO_BITRATE_KBPS = 32  # mono mp3 ~ 14MB/hour at this bitrate
 CHUNK_MINUTES = 20  # used only if encoded audio still exceeds GROQ_MAX_BYTES
@@ -721,7 +727,8 @@ def split_audio_if_needed(audio: Path, status) -> list[tuple[float, Path]]:
 
 
 def transcribe_with_groq(api_key: str, chunks: list[tuple[float, Path]], status, hints: str = "",
-                         progress=_NULL_PROGRESS, total_seconds: float = 0.0) -> list[Segment]:
+                         progress=_NULL_PROGRESS, total_seconds: float = 0.0,
+                         language: str = DEFAULT_LANGUAGE) -> list[Segment]:
     status("Transcribing with Groq...")
     progress.stage("transcribe")
     client = Groq(api_key=api_key)
@@ -757,6 +764,8 @@ def transcribe_with_groq(api_key: str, chunks: list[tuple[float, Path]], status,
                 )
                 if hints:
                     kwargs["prompt"] = hints
+                if language:
+                    kwargs["language"] = language
                 resp = client.audio.transcriptions.create(**kwargs)
         finally:
             ticker_stop.set()
@@ -1350,8 +1359,10 @@ class Api:
                                          progress=progress)
         chunks = split_audio_if_needed(audio, status)
         duration = float(meta.get("duration") or 0)
+        language = str(cfg.get("language", DEFAULT_LANGUAGE)).strip().lower()
         segments = transcribe_with_groq(cfg["groq_api_key"], chunks, status, hints,
-                                        progress=progress, total_seconds=duration)
+                                        progress=progress, total_seconds=duration,
+                                        language=language)
         chunk_dir = audio.parent / "_chunks"
         if chunk_dir.exists():
             shutil.rmtree(chunk_dir, ignore_errors=True)
