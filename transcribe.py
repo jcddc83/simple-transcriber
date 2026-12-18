@@ -1280,7 +1280,10 @@ class Api:
         failures: list[str] = []
 
         def _js_safe(text: str) -> str:
-            return str(text).replace("\\", "\\\\").replace("'", "\\'")
+            # Newlines too: a raw one inside the JS string literal is a syntax
+            # error, and the status line would silently never update.
+            return (str(text).replace("\\", "\\\\").replace("'", "\\'")
+                    .replace("\r", " ").replace("\n", " "))
 
         for i, src in enumerate(sources, 1):
             prefix = f"[{i}/{total}] " if total > 1 else ""
@@ -1295,19 +1298,28 @@ class Api:
                 # transcribed successfully. yt-dlp is routinely throttled by
                 # YouTube, so one bad link in a batch was common and cost the
                 # entire run.
-                failures.append(f"{label} {i}")
+                failures.append(f"{label} {i}: {e}")
                 self._js(f"updateStatus('Skipped {label} {i}: {_js_safe(e)}')")
 
+        # The summary replaces the per-item "Skipped" line, so it has to carry
+        # each failure's reason -- otherwise the only message left on screen
+        # says that something failed but not why.
         if succeeded == 0:
-            detail = _js_safe(", ".join(failures)) if failures else "nothing to do"
-            self._js(f"updateStatus('All {total} item(s) failed: {detail}')")
+            if total == 1 and failures:
+                detail = failures[0].split(": ", 1)[1]
+                self._js(f"updateStatus('Error: {_js_safe(detail)}')")
+            else:
+                detail = "; ".join(failures) if failures else "nothing to do"
+                self._js(
+                    f"updateStatus('Error: all {total} items failed. {_js_safe(detail)}')"
+                )
             self._js("onError()")
             return
 
         if failures:
-            detail = _js_safe(", ".join(failures))
+            detail = _js_safe("; ".join(failures))
             self._js(
-                f"updateStatus('Transcribed {succeeded} of {total}. Skipped: {detail}')"
+                f"updateStatus('Transcribed {succeeded} of {total}. Skipped {detail}')"
             )
 
         if self._window:
