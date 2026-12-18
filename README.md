@@ -220,9 +220,10 @@ uses WKWebView on macOS (built in, no extra dependency).
   terminal. The packaged installer bundles Deno, so this only affects
   source runs.
 - **YouTube rate-limited / HTTP 403** — `yt-dlp` occasionally gets throttled or
-  blocked by YouTube. Keeping yt-dlp current usually fixes it (`pip install -U
-  yt-dlp`); otherwise wait a while and retry, or run with browser cookies
-  (advanced).
+  blocked by YouTube. Keeping yt-dlp current usually fixes it: the installed
+  app updates it in the background, so close and reopen the app; from source,
+  run `pip install -U "yt-dlp[default]"`. Otherwise wait a while and retry, or
+  run with browser cookies (advanced).
 - **Audio >25MB after encoding** — automatic chunking handles it, but very
   long files (3+ hours) may need manual splitting.
 - **Window opens but stays blank** — make sure WebView2 Runtime is installed.

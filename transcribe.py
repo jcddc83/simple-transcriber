@@ -585,10 +585,19 @@ def download_audio(url: str, out_dir: Path, status,
                 # means YouTube changed something newer yt-dlp already handles.
                 # Point at the real fix instead of surfacing a raw 403.
                 if "403" in str(e) or "Forbidden" in str(e):
+                    # pip advice is useless inside the installed app, which
+                    # updates yt-dlp itself (ytdlp_updater) on the next launch.
+                    if getattr(sys, "frozen", False):
+                        fix = ("Close and reopen Simple Transcriber so it picks "
+                               "up the latest YouTube downloader, then try "
+                               "again. If it keeps happening, wait a while and "
+                               "retry, or check for a newer app release.")
+                    else:
+                        fix = ("This usually clears up by updating yt-dlp to "
+                               "the latest release: "
+                               "pip install -U \"yt-dlp[default]\"")
                     raise RuntimeError(
-                        "YouTube refused the download (HTTP 403). This usually "
-                        "clears up by updating yt-dlp to the latest release: "
-                        "pip install -U yt-dlp"
+                        f"YouTube refused the download (HTTP 403). {fix}"
                     ) from e
                 raise
             # Apple's episode pages currently 500/block non-browser
