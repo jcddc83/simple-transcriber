@@ -135,6 +135,11 @@ check and, if an update exists, a download of the public `yt-dlp` package,
 staged for the next launch. It runs only in the installed build, silently and
 in the background; a failure just falls back to the bundled copy.
 
+When an updated `yt-dlp` needs a newer YouTube challenge-solver script than
+the one bundled, it downloads that script once from yt-dlp's own
+[GitHub releases](https://github.com/yt-dlp/ejs/releases) and caches it. Like
+the version check, this sends no personal data.
+
 ## Limits
 
 - **Groq free tier** caps uploads at 25MB. The app encodes audio as mono MP3
@@ -178,9 +183,11 @@ build.bat
 iscc installer.iss
 ```
 
-`build.bat` downloads FFmpeg, the Deno JS runtime, and the WebView2
-bootstrapper automatically if they aren't already present, then packages
-everything into `dist\SimpleTranscriber.exe` via PyInstaller. `iscc installer.iss` (from
+`build.bat` creates a clean Python environment in `.build-venv` (so the
+`.exe` contains only what `requirements.txt` lists, not whatever else is
+installed in your system Python), downloads the latest FFmpeg and Deno JS
+runtime, fetches the WebView2 bootstrapper if it isn't already present, then
+packages everything into `dist\SimpleTranscriber.exe` via PyInstaller. `iscc installer.iss` (from
 [Inno Setup](https://jrsoftware.org/isinfo.php)) wraps it into
 `Output\SimpleTranscriber-Setup.exe`.
 

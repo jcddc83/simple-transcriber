@@ -554,6 +554,12 @@ def download_audio(url: str, out_dir: Path, status,
                               # DownloadError.msg and garble the status text
         "ffmpeg_location": _ffmpeg_location(),
         "progress_hooks": [_hook],
+        # YouTube challenge solving needs yt-dlp-ejs's solver script. It's
+        # bundled (requirements: yt-dlp[default]), but the self-updated yt-dlp
+        # rejects it once it expects a newer solver version; allowing the
+        # GitHub component lets yt-dlp fetch (and cache) the matching script
+        # instead of silently falling back to clients that often 403.
+        "remote_components": ["ejs:github"],
         # Deliberately DON'T pin youtube `player_client`: yt-dlp rotates its
         # default clients as YouTube changes, and on machines without a JS
         # runtime the signature-based clients (web/tv) 403 on the media URL
