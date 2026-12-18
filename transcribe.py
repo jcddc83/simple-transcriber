@@ -554,6 +554,12 @@ def download_audio(url: str, out_dir: Path, status,
                               # DownloadError.msg and garble the status text
         "ffmpeg_location": _ffmpeg_location(),
         "progress_hooks": [_hook],
+        # YouTube challenge solving needs yt-dlp-ejs's solver script. It's
+        # bundled (requirements: yt-dlp[default]), but the self-updated yt-dlp
+        # rejects it once it expects a newer solver version; allowing the
+        # GitHub component lets yt-dlp fetch (and cache) the matching script
+        # instead of silently falling back to clients that often 403.
+        "remote_components": ["ejs:github"],
         # Deliberately DON'T pin youtube `player_client`: yt-dlp rotates its
         # default clients as YouTube changes, and on machines without a JS
         # runtime the signature-based clients (web/tv) 403 on the media URL
@@ -579,10 +585,19 @@ def download_audio(url: str, out_dir: Path, status,
                 # means YouTube changed something newer yt-dlp already handles.
                 # Point at the real fix instead of surfacing a raw 403.
                 if "403" in str(e) or "Forbidden" in str(e):
+                    # pip advice is useless inside the installed app, which
+                    # updates yt-dlp itself (ytdlp_updater) on the next launch.
+                    if getattr(sys, "frozen", False):
+                        fix = ("Close and reopen Simple Transcriber so it picks "
+                               "up the latest YouTube downloader, then try "
+                               "again. If it keeps happening, wait a while and "
+                               "retry, or check for a newer app release.")
+                    else:
+                        fix = ("This usually clears up by updating yt-dlp to "
+                               "the latest release: "
+                               "pip install -U \"yt-dlp[default]\"")
                     raise RuntimeError(
-                        "YouTube refused the download (HTTP 403). This usually "
-                        "clears up by updating yt-dlp to the latest release: "
-                        "pip install -U yt-dlp"
+                        f"YouTube refused the download (HTTP 403). {fix}"
                     ) from e
                 raise
             # Apple's episode pages currently 500/block non-browser

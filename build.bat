@@ -1,38 +1,55 @@
 @echo off
 REM Build SimpleTranscriber.exe with PyInstaller.
-REM Auto-downloads ffmpeg (for audio processing) and the WebView2 bootstrapper
-REM (for the installer) on first run.
+REM Downloads the latest ffmpeg (for audio processing) and Deno (for YouTube)
+REM on every build, and the WebView2 bootstrapper (for the installer) on first
+REM run. Builds inside a fresh, isolated Python environment so the .exe only
+REM contains what requirements.txt asks for -- not whatever else happens to
+REM be installed in the system Python.
 
 setlocal
 
-echo Installing/refreshing dependencies...
-python -m pip install --upgrade -r requirements.txt
+set VENV=.build-venv
+set PY=%VENV%\Scripts\python.exe
+
+echo Creating a clean build environment in %VENV%...
+if exist %VENV% rmdir /s /q %VENV%
+python -m venv %VENV%
 if errorlevel 1 goto :err
 
-if not exist ffmpeg.exe (
-  echo Downloading ffmpeg...
-  curl -L "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -o ffmpeg-temp.zip
-  if errorlevel 1 goto :err
-  powershell -Command "Expand-Archive -Path ffmpeg-temp.zip -DestinationPath ffmpeg-temp -Force"
-  if errorlevel 1 goto :err
-  powershell -Command "Copy-Item (Get-ChildItem 'ffmpeg-temp\*\bin\ffmpeg.exe' | Select-Object -First 1).FullName ffmpeg.exe"
-  powershell -Command "Copy-Item (Get-ChildItem 'ffmpeg-temp\*\bin\ffprobe.exe' | Select-Object -First 1).FullName ffprobe.exe"
-  rmdir /s /q ffmpeg-temp
-  del ffmpeg-temp.zip
-  echo ffmpeg ready.
-)
+echo Installing dependencies...
+"%PY%" -m pip install --upgrade pip
+if errorlevel 1 goto :err
+"%PY%" -m pip install --upgrade -r requirements.txt
+if errorlevel 1 goto :err
 
-if not exist deno.exe (
-  echo Downloading Deno JS runtime...
-  curl -L "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip" -o deno-temp.zip
-  if errorlevel 1 goto :err
-  powershell -Command "Expand-Archive -Path deno-temp.zip -DestinationPath deno-temp -Force"
-  if errorlevel 1 goto :err
-  powershell -Command "Copy-Item (Get-ChildItem 'deno-temp\deno.exe' -Recurse | Select-Object -First 1).FullName deno.exe"
-  rmdir /s /q deno-temp
-  del deno-temp.zip
-  echo Deno ready.
-)
+REM ffmpeg and Deno are re-downloaded every build so a release never ships a
+REM months-old copy (yt-dlp needs a recent Deno for YouTube). Clear any
+REM leftovers first: a stale ffmpeg-temp folder would otherwise be picked up.
+echo Downloading latest ffmpeg...
+if exist ffmpeg-temp rmdir /s /q ffmpeg-temp
+curl -fL "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -o ffmpeg-temp.zip
+if errorlevel 1 goto :err
+powershell -Command "Expand-Archive -Path ffmpeg-temp.zip -DestinationPath ffmpeg-temp -Force"
+if errorlevel 1 goto :err
+powershell -Command "Copy-Item (Get-ChildItem 'ffmpeg-temp\*\bin\ffmpeg.exe' | Select-Object -First 1).FullName ffmpeg.exe -Force"
+if errorlevel 1 goto :err
+powershell -Command "Copy-Item (Get-ChildItem 'ffmpeg-temp\*\bin\ffprobe.exe' | Select-Object -First 1).FullName ffprobe.exe -Force"
+if errorlevel 1 goto :err
+rmdir /s /q ffmpeg-temp
+del ffmpeg-temp.zip
+echo ffmpeg ready.
+
+echo Downloading latest Deno JS runtime...
+if exist deno-temp rmdir /s /q deno-temp
+curl -fL "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip" -o deno-temp.zip
+if errorlevel 1 goto :err
+powershell -Command "Expand-Archive -Path deno-temp.zip -DestinationPath deno-temp -Force"
+if errorlevel 1 goto :err
+powershell -Command "Copy-Item (Get-ChildItem 'deno-temp\deno.exe' -Recurse | Select-Object -First 1).FullName deno.exe -Force"
+if errorlevel 1 goto :err
+rmdir /s /q deno-temp
+del deno-temp.zip
+echo Deno ready.
 
 if not exist MicrosoftEdgeWebview2Setup.exe (
   echo Downloading WebView2 bootstrapper...
@@ -42,7 +59,7 @@ if not exist MicrosoftEdgeWebview2Setup.exe (
 )
 
 echo Building SimpleTranscriber.exe...
-python -m PyInstaller --onefile --windowed --name SimpleTranscriber ^
+"%PY%" -m PyInstaller --clean --noconfirm --onefile --windowed --name SimpleTranscriber ^
   --icon=app.ico ^
   --version-file version.txt ^
   --add-data "templates;templates" ^

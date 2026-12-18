@@ -135,6 +135,11 @@ check and, if an update exists, a download of the public `yt-dlp` package,
 staged for the next launch. It runs only in the installed build, silently and
 in the background; a failure just falls back to the bundled copy.
 
+When an updated `yt-dlp` needs a newer YouTube challenge-solver script than
+the one bundled, it downloads that script once from yt-dlp's own
+[GitHub releases](https://github.com/yt-dlp/ejs/releases) and caches it. Like
+the version check, this sends no personal data.
+
 ## Limits
 
 - **Groq free tier** caps uploads at 25MB. The app encodes audio as mono MP3
@@ -178,9 +183,11 @@ build.bat
 iscc installer.iss
 ```
 
-`build.bat` downloads FFmpeg, the Deno JS runtime, and the WebView2
-bootstrapper automatically if they aren't already present, then packages
-everything into `dist\SimpleTranscriber.exe` via PyInstaller. `iscc installer.iss` (from
+`build.bat` creates a clean Python environment in `.build-venv` (so the
+`.exe` contains only what `requirements.txt` lists, not whatever else is
+installed in your system Python), downloads the latest FFmpeg and Deno JS
+runtime, fetches the WebView2 bootstrapper if it isn't already present, then
+packages everything into `dist\SimpleTranscriber.exe` via PyInstaller. `iscc installer.iss` (from
 [Inno Setup](https://jrsoftware.org/isinfo.php)) wraps it into
 `Output\SimpleTranscriber-Setup.exe`.
 
@@ -213,9 +220,10 @@ uses WKWebView on macOS (built in, no extra dependency).
   terminal. The packaged installer bundles Deno, so this only affects
   source runs.
 - **YouTube rate-limited / HTTP 403** — `yt-dlp` occasionally gets throttled or
-  blocked by YouTube. Keeping yt-dlp current usually fixes it (`pip install -U
-  yt-dlp`); otherwise wait a while and retry, or run with browser cookies
-  (advanced).
+  blocked by YouTube. Keeping yt-dlp current usually fixes it: the installed
+  app updates it in the background, so close and reopen the app; from source,
+  run `pip install -U "yt-dlp[default]"`. Otherwise wait a while and retry, or
+  run with browser cookies (advanced).
 - **Audio >25MB after encoding** — automatic chunking handles it, but very
   long files (3+ hours) may need manual splitting.
 - **Window opens but stays blank** — make sure WebView2 Runtime is installed.

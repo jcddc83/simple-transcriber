@@ -6,6 +6,7 @@ Output/
 *.spec
 config.json
 .venv/
+.build-venv/
 venv/
 env/
 .env
